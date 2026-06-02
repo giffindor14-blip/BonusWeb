@@ -3,224 +3,777 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Salary & Bonus Pro - Auto Zero</title>
+    <title>ระบบตรวจสอบการงานและงานหลังการพิมพ์</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
-    <style> 
-        body { font-family: 'Kanit', sans-serif; }
-        input::-webkit-outer-spin-button,
-        input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-        input[type=number] { -moz-appearance: textfield; }
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #f3f4f6; }
+        .sidebar-item.active { background-color: #2563eb; color: white; }
     </style>
 </head>
-<body class="bg-slate-100 min-h-screen py-10 px-4">
+<body class="text-gray-800 min-h-screen flex flex-col">
 
-    <div class="max-w-4xl mx-auto bg-white rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-200">
-        <div class="bg-indigo-950 p-8 text-white text-center">
-            <h1 class="text-3xl font-bold tracking-tight">ระบบคำนวณเงินเดือนและโบนัส</h1>
-            <p class="opacity-70 mt-1 uppercase text-xs tracking-widest font-semibold text-yellow-400">Payroll | Bonus | Retroactive | Legal Execution</p>
+    <div id="authSection" class="flex flex-col items-center justify-center min-h-screen px-4 bg-slate-100">
+        <div class="bg-white p-8 rounded-3xl shadow-xl w-full max-w-md border border-gray-100">
+            <div class="flex justify-center mb-4">
+                <div class="w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center text-white text-2xl shadow-lg">
+                    <i class="fa-solid fa-print"></i>
+                </div>
+            </div>
+            <h2 id="authTitle" class="text-2xl font-bold text-center text-gray-900 mb-2">เข้าสู่ระบบ QA</h2>
+            <p class="text-xs text-gray-400 text-center mb-6">ระบบตรวจสอบการงานและงานหลังการพิมพ์</p>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">แสกนบัตรพนักงานเข้าระบบ</label>
+                    <input type="password" id="empCardInput" autofocus
+                        class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none text-center text-lg tracking-widest bg-gray-50" 
+                        placeholder="[ แสกนบัตรพนักงานตรงนี้ ]">
+                </div>
+
+                <div id="registerFields" class="hidden space-y-4 pt-2">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">รหัสพนักงาน</label>
+                        <input type="text" id="regEmpId" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-100 text-gray-500" readonly>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">ชื่อ - สกุล</label>
+                        <input type="text" id="regFullName" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
+                    </div>
+                </div>
+
+                <button id="btnPrimaryAuth" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition-colors shadow-lg mt-4">
+                    เข้าสู่ระบบ
+                </button>
+
+                <div class="text-center mt-4">
+                    <button id="btnToggleAuth" class="text-xs text-blue-600 hover:underline font-medium">ยังไม่มีรหัส? ลงทะเบียนเพิ่มข้อมูล</button>
+                </div>
+            </div>
         </div>
+        <button id="btnDeleteEmp" class="mt-8 text-xs text-gray-400 hover:text-red-500 transition-colors"><i class="fa-solid fa-gear mr-1"></i> จัดการข้อมูลพนักงาน (Developer)</button>
+    </div>
 
-        <div class="p-6 md:p-10 space-y-8">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+
+    <div id="mainApplication" class="hidden min-h-screen flex flex-row">
+        
+        <aside class="w-64 bg-white border-r border-gray-100 p-5 flex flex-col justify-between shrink-0">
+            <div class="space-y-8">
+                <div class="flex items-center space-x-3 px-2">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center text-white text-lg font-bold shadow-md shadow-blue-100">QA</div>
+                    <div>
+                        <h4 class="text-sm font-bold text-gray-900 leading-tight">ฝ่ายตรวจสอบ</h4>
+                        <p class="text-[11px] text-gray-400">ระบบคลังข้อมูลงาน</p>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-3 mb-2">เมนูระบบ</p>
+                    <button id="menuTabDash" class="sidebar-item active w-full flex items-center space-x-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all">
+                        <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                        <span>แดชบอร์ดรวมทุก User</span>
+                    </button>
+                    <button id="menuTabForm" class="sidebar-item w-full flex items-center space-x-3 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition-all">
+                        <i class="fa-solid fa-pen-to-square w-5 text-center"></i>
+                        <span>หน้าบันทึกข้อมูล QA</span>
+                    </button>
+                </div>
+            </div>
+
+            <button id="btnLogout" class="w-full flex items-center justify-center space-x-2 bg-red-50 hover:bg-red-100 text-red-600 py-3 rounded-xl text-xs font-bold transition-colors border border-red-100/50">
+                <i class="fa-solid fa-power-off"></i>
+                <span>ออกจากระบบและเซฟยอดกะ</span>
+            </button>
+        </aside>
+
+        <div class="flex-1 flex flex-col min-w-0">
+            
+            <header class="bg-white border-b border-gray-100 h-16 flex items-center justify-between px-8 shrink-0">
+                <div class="text-sm font-bold text-gray-700 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-green-500 block animate-pulse"></span>
+                    <span id="pageTitleHeader">แดชบอร์ดรวมข้อมูลแผนก</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span id="currentShiftBadge" class="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-bold rounded-xl border border-blue-100">กะปัจจุบัน: กำลังคำนวณ...</span>
+                    <div class="w-px h-6 bg-gray-200"></div>
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 text-xs font-bold border border-slate-300">QA</div>
+                        <span id="topbarUserName" class="text-xs font-bold text-gray-700">User</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="flex-1 overflow-y-auto p-8 space-y-8">
                 
-                <div class="space-y-6">
-                    <h2 class="text-xl font-bold text-indigo-600 border-l-4 border-indigo-600 pl-3">รายรับ (Incomes)</h2>
-                    <div class="grid grid-cols-1 gap-4 bg-indigo-50/30 p-5 rounded-3xl text-sm">
-                        <div>
-                            <label class="font-bold text-gray-500 uppercase text-xs">เงินเดือนเดิม (ฐานเก่า)</label>
-                            <input type="number" id="oldSalary" class="w-full bg-white border border-indigo-100 rounded-xl px-4 py-2 mt-1 outline-none focus:ring-2 focus:ring-indigo-500">
+                <div id="pageCentralDashboard" class="space-y-8">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900 tracking-tight">วิเคราะห์ภาพรวมข้อมูลแผนก 📊</h1>
+                        <p class="text-xs text-gray-400 mt-1">สรุปรวบรวมตัวเลขของทุกๆ User ที่ทำการบันทึกเข้ามาในกะงานปัจจุบัน</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <span class="text-xs font-bold text-gray-400 uppercase">ยอดรวมงานแผนกทั้งหมด</span>
+                            <h3 id="globalDashTotal" class="text-3xl font-bold text-blue-600 mt-2">0</h3>
                         </div>
-                        <div>
-                            <label class="font-bold text-amber-600 uppercase text-xs">เงินตกเบิก (ส่วนต่าง ม.ค.)</label>
-                            <input type="number" id="retroactive" class="w-full bg-white border border-amber-100 rounded-xl px-4 py-2 mt-1 outline-none focus:ring-2 focus:ring-amber-500">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <span class="text-xs font-bold text-gray-400 uppercase">ยอดตรวจฝั่ง PRINT รวม</span>
+                            <h3 id="globalDashPrint" class="text-3xl font-bold text-emerald-600 mt-2">0</h3>
                         </div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="font-bold text-gray-500 uppercase text-xs">โบนัส (เท่า)</label>
-                                <input type="number" id="bonusRate" step="0.1" class="w-full border border-gray-200 rounded-xl px-4 py-2 mt-1 outline-none">
-                            </div>
-                            <div>
-                                <label class="font-bold text-gray-500 uppercase text-xs">ชั่วโมง OT</label>
-                                <input type="number" id="otHours" class="w-full border border-gray-200 rounded-xl px-4 py-2 mt-1 outline-none">
-                            </div>
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <span class="text-xs font-bold text-gray-400 uppercase">ยอดตรวจฝั่ง AFTER PRINT รวม</span>
+                            <h3 id="globalDashAfter" class="text-3xl font-bold text-purple-600 mt-2">0</h3>
                         </div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="font-bold text-emerald-600 uppercase text-xs">เบี้ยขยันรายเดือน</label>
-                                <input type="number" id="incMonth" class="w-full border border-emerald-100 rounded-xl px-4 py-2 mt-1 outline-none">
-                            </div>
-                            <div>
-                                <label class="font-bold text-emerald-600 uppercase text-xs">เบี้ยขยันรายปี</label>
-                                <input type="number" id="incYear" class="w-full border border-emerald-100 rounded-xl px-4 py-2 mt-1 outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <h3 class="text-xs font-bold text-gray-400 uppercase mb-4">สถิติเปรียบเทียบหมวดหมู่หลักแยกตามประเภทงาน</h3>
+                            <div class="h-80 relative">
+                                <canvas id="barChartCanvas"></canvas>
                             </div>
                         </div>
-                        <div class="pt-2 border-t border-indigo-100">
-                            <label class="font-bold text-emerald-700 uppercase text-xs">รางวัลพิเศษ (ระบุชื่อเอง)</label>
-                            <div class="flex gap-2 mt-1">
-                                <input type="text" id="oName" placeholder="เช่น AOE Award" class="w-2/3 border border-emerald-100 rounded-xl px-3 py-2 outline-none">
-                                <input type="number" id="oVal" placeholder="เงิน" class="w-1/3 border border-emerald-100 rounded-xl px-3 py-2 outline-none">
+
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-xs font-bold text-gray-400 uppercase mb-4">สัดส่วนมูลค่าคำนวณตามประเภทงานที่ส่ง</h3>
+                                <div class="h-60 relative flex justify-center items-center">
+                                    <canvas id="donutChartCanvas"></canvas>
+                                </div>
+                            </div>
+                            <div class="text-[11px] text-gray-400 border-t border-dashed pt-4 mt-4 text-center">
+                                วิเคราะห์อัปเดตเรียลไทม์จากระบบรวมศูนย์ข้อมูลกลาง
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="space-y-6">
-                    <h2 class="text-xl font-bold text-red-600 border-l-4 border-red-600 pl-3">รายหัก (Deductions)</h2>
-                    <div class="space-y-5">
-                        <div class="bg-red-50 p-5 rounded-3xl border border-red-100 flex items-start justify-between gap-4">
-                            <div class="flex-1 text-sm">
-                                <p class="font-bold text-red-700">หักกรมบังคับคดี ถ้าไม่มี ไม่ต้อง ติ๊กถูก</p>
-                                <p class="text-[10px] text-red-500 italic mt-1 leading-relaxed">อายัด 30% เงินเดือน / 50% โบนัส</p>
+                <div id="pageDataEntryForm" class="hidden space-y-8">
+                    <div>
+                        <h1 id="greetingText" class="text-2xl font-bold text-gray-900 tracking-tight">สวัสดีตอนทำงาน 🥣</h1>
+                        <p class="text-xs text-gray-400 mt-1">หน้ารายงานคีย์บันทึกข้อมูล พร้อมแดชบอร์ดและตารางประวัติประจำกะเฉพาะบุคคล</p>
+                    </div>
+
+                    <section class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <div class="bg-gradient-to-br from-blue-500 to-blue-600 p-5 rounded-2xl shadow-md text-white md:col-span-1">
+                            <p class="text-sm opacity-80 font-medium">Summary Total</p>
+                            <h3 id="dashTotal" class="text-3xl font-bold mt-2">0</h3>
+                            <p class="text-xs opacity-60 mt-1">ยอดงานสะสมกะนี้ของคุณ</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                            <p class="text-sm text-gray-500 font-medium">Print (Mail + Seal)</p>
+                            <h3 id="dashPrintTotal" class="text-2xl font-bold text-gray-800 mt-1">0</h3>
+                            <div class="flex justify-between text-xs text-gray-400 mt-2 border-t pt-2">
+                                <span>Mail: <strong id="dashPrintMail" class="text-gray-700">0</strong></span>
+                                <span>Seal: <strong id="dashPrintSeal" class="text-gray-700">0</strong></span>
                             </div>
-                            <input type="checkbox" id="legalActive" class="w-8 h-8 rounded-lg text-red-600 cursor-pointer">
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                            <p class="text-sm text-gray-500 font-medium">After Print (Mail + Seal)</p>
+                            <h3 id="dashAfterPrintTotal" class="text-2xl font-bold text-gray-800 mt-1">0</h3>
+                            <div class="flex justify-between text-xs text-gray-400 mt-2 border-t pt-2">
+                                <span>Mail: <strong id="dashAfterMail" class="text-gray-700">0</strong></span>
+                                <span>Seal: <strong id="dashAfterSeal" class="text-gray-700">0</strong></span>
+                            </div>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                            <p class="text-sm text-gray-500 font-medium">ยอดบันทึกตรวจ Mail รวม</p>
+                            <h3 id="dashMailGrand" class="text-2xl font-bold text-amber-600 mt-1">0</h3>
+                            <span class="text-xs text-gray-400">ทั้ง Print & After Print</span>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                            <p class="text-sm text-gray-500 font-medium">ยอดบันทึกตรวจ Seal รวม</p>
+                            <h3 id="dashSealGrand" class="text-2xl font-bold text-emerald-600 mt-1">0</h3>
+                            <span class="text-xs text-gray-400">ทั้ง Print & After Print</span>
+                        </div>
+                    </section>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-5">
+                            <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider flex items-center gap-2">
+                                <i class="fa-solid fa-pen-to-square text-blue-500"></i> กรอกฟอร์มบันทึกข้อมูลงานตรวจ
+                            </h3>
+                            <form id="qaForm" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">ใบสั่งผลิต</label>
+                                    <input type="text" id="productionOrder" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none uppercase text-sm bg-gray-50/50 font-bold" placeholder="เช่น M26001234">
+                                    <p id="orderStatusMsg" class="text-[10px] mt-1 text-gray-400">ระบบจะตรวจสอบประวัติงานเดิมอัตโนมัติ</p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">เลือกงานที่ตรวจ (หมวดหลัก)</label>
+                                    <select id="phaseSelect" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/50 text-sm">
+                                        <option value="">-- เลือกหมวดหลัก --</option>
+                                        <option value="Print">Print</option>
+                                        <option value="After Print">After Print</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">ประเภทงานตรวจ (หมวดข้อมูล)</label>
+                                    <select id="jobTypeSelect" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/50 text-sm">
+                                        <option value="">-- เลือกประเภทงาน --</option>
+                                        <option value="Mail">Mail</option>
+                                        <option value="Seal">Seal</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">ประเภทงานที่ส่ง</label>
+                                    <select id="deliveryTypeSelect" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50/50 text-sm">
+                                        <option value="">-- เลือกประเภทการส่ง --</option>
+                                        <option value="MailBy_Mail">MailBy_Mail</option>
+                                        <option value="MailBy_Hand">MailBy_Hand</option>
+                                        <option value="SealBy_Mail">SealBy_Mail</option>
+                                        <option value="SealBy_Hand">SealBy_Hand</option>
+                                        <option value="BigMailBy_Mail">BigMailBy_Mail</option>
+                                        <option value="Register">Register</option>
+                                        <option value="EMS">EMS</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-gray-100 md:col-span-2">
+                                    <div>
+                                        <label class="block text-[9px] uppercase font-bold text-gray-400 mb-0.5">ไฟล์ที่ตรวจ</label>
+                                        <select id="fileNumberSelect" required class="w-full px-2 py-1 text-xs rounded-lg border border-gray-200 bg-white outline-none font-bold text-gray-700">
+                                            <option value="File 1">File 1</option>
+                                            <option value="File 2">File 2</option>
+                                            <option value="File 3">File 3</option>
+                                            <option value="File 4">File 4</option>
+                                            <option value="File 5">File 5</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <span class="block text-[9px] uppercase font-bold text-gray-400 mb-0.5">ลำดับไฟล์ (SEQ)</span>
+                                        <span id="autoSeq" class="text-xs font-bold text-blue-600 block pt-1">Seq.1</span>
+                                    </div>
+                                    <div>
+                                        <span class="block text-[9px] uppercase font-bold text-gray-400 mb-0.5">วันเวลาตรวจ (ค.ศ.)</span>
+                                        <span id="autoDateTime" class="text-[10px] font-medium text-gray-500 block pt-1">-</span>
+                                    </div>
+                                </div>
+                                <div class="md:col-span-2 pt-2">
+                                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-md flex items-center justify-center gap-2">
+                                        <i class="fa-solid fa-floppy-disk"></i> บันทึกข้อมูลงานตรวจ
+                                    </button>
+                                </div>
+                            </form>
                         </div>
 
-                        <div class="bg-slate-50 p-5 rounded-3xl border border-slate-200">
-                            <label class="text-sm font-bold text-slate-700">กองทุนสำรองฯ (PVD)</label>
-                            <div class="flex items-center gap-3 mt-2">
-                                <input type="number" id="pvdPercent" class="w-20 border border-slate-300 rounded-xl px-3 py-2 outline-none">
-                                <span class="text-xs font-bold text-slate-500 uppercase">% ของฐานใหม่</span>
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                            <div class="space-y-4">
+                                <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider flex items-center gap-2">
+                                    <i class="fa-solid fa-clock-rotate-left text-amber-500"></i> ค้นหาข้อมูลประวัติกะย้อนหลัง
+                                </h3>
+                                <div class="space-y-3 pt-1">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-gray-400 mb-1">เลือกวันที่</label>
+                                        <input type="date" id="historyDateInput" class="w-full border border-gray-200 px-3 py-2 rounded-xl text-xs outline-none bg-gray-50/50">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-gray-400 mb-1">เลือกช่วงกะงาน</label>
+                                        <select id="historyShiftInput" class="w-full border border-gray-200 px-3 py-2 rounded-xl text-xs outline-none bg-gray-50/50">
+                                            <option value="DAY">กะเช้า (07:00 - 19:00 น.)</option>
+                                            <option value="NIGHT">กะดึก (19:00 - 07:00 น. วันถัดไป)</option>
+                                        </select>
+                                    </div>
+                                    <button id="btnSearchHistory" class="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2.5 rounded-xl transition-colors">
+                                        ดึงข้อมูลรายงานประวัติ
+                                    </button>
+                                    <button id="btnResetCurrentShift" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold py-2.5 rounded-xl transition-colors hidden">
+                                        กลับมาสู่กะทำงานปัจจุบัน
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="border-t border-dashed pt-4 mt-4">
+                                <label class="w-full cursor-pointer inline-flex items-center justify-center px-4 py-2 bg-slate-50 hover:bg-blue-50 hover:text-blue-600 text-gray-500 text-xs font-bold rounded-xl border border-gray-200 transition-all gap-2">
+                                    <i class="fa-solid fa-shield-halved"></i> นำเข้าไฟล์กู้ข้อมูล (Import Backup)
+                                    <input type="file" id="importBackupFile" accept=".txt" class="hidden">
+                                </label>
                             </div>
                         </div>
+                    </div>
 
-                        <div class="grid grid-cols-2 gap-4 text-sm">
+                    <section class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="p-5 border-b border-gray-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-gray-50/30">
                             <div>
-                                <label class="font-bold text-gray-500 uppercase text-xs">ใบเตือน (ใบ)</label>
-                                <input type="number" id="warnCount" class="w-full border border-gray-200 rounded-xl px-4 py-2 mt-1 text-center font-bold outline-none">
+                                <h3 id="tableTitle" class="text-sm font-bold text-gray-900 uppercase tracking-wider">📋 ตารางบันทึกงานของฉัน (กะปัจจุบัน)</h3>
+                                <p class="text-[11px] text-gray-400 mt-0.5">ดึงข้อมูลแสดงเฉพาะรายการผลงานที่คุณสแกนตรวจบันทึก</p>
                             </div>
-                            <div>
-                                <label class="font-bold text-gray-500 uppercase text-xs">หักอื่นๆ</label>
-                                <input type="number" id="otherDed" class="w-full border border-gray-200 rounded-xl px-4 py-2 mt-1 outline-none">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="flex gap-4">
-                <button onclick="calculate()" class="flex-[3] bg-slate-900 text-white py-5 rounded-3xl font-bold text-xl hover:bg-black transition active:scale-95 shadow-xl border-b-4 border-slate-700">คำนวณสลิปเงินเดือน</button>
-                <button onclick="resetForm()" class="flex-1 bg-gray-200 text-gray-600 py-5 rounded-3xl font-bold text-lg hover:bg-gray-300 transition active:scale-95">ล้างข้อมูล</button>
-            </div>
-
-            <div id="result" class="hidden animate-in fade-in slide-in-from-bottom duration-500">
-                <div class="bg-slate-900 rounded-[2.5rem] p-6 md:p-10 text-white shadow-2xl">
-                    <h3 class="text-center text-yellow-500 font-bold tracking-widest mb-10 border-b border-slate-800 pb-4 uppercase">สรุปรายละเอียด ก.พ.</h3>
-                    
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-12 text-sm mb-10">
-                        <div class="space-y-4">
-                            <p class="text-indigo-400 font-bold uppercase text-[10px] tracking-widest border-l-2 border-indigo-500 pl-2">รายรับ</p>
-                            <div class="flex justify-between border-b border-slate-800 pb-1"><span>เงินเดือน ก.พ. (ฐานใหม่):</span><span id="resCurSal"></span></div>
-                            <div class="flex justify-between border-b border-slate-800 pb-1 text-amber-400"><span>เงินตกเบิก ม.ค.:</span><span id="resRetro"></span></div>
-                            <div class="flex justify-between border-b border-slate-800 pb-1"><span>โบนัสประจำปี:</span><span id="resBonus"></span></div>
-                            <div class="flex justify-between border-b border-slate-800 pb-1"><span>ค่า OT (1.5):</span><span id="resOT"></span></div>
-                            <div class="flex justify-between border-b border-slate-800 pb-1 text-emerald-400"><span>เบี้ยขยันรายเดือน:</span><span id="resInM"></span></div>
-                            <div class="flex justify-between border-b border-slate-800 pb-1 text-emerald-400"><span>เบี้ยขยันรายปี:</span><span id="resInY"></span></div>
-                            <div class="flex justify-between border-b border-slate-800 pb-1 text-emerald-400 font-semibold"><span id="resOName"></span><span id="resOVal"></span></div>
-                            <div class="flex justify-between font-bold text-lg pt-4 text-white border-t border-slate-700"><span>รวมรายได้ทั้งหมด:</span><span id="resTotalInc"></span></div>
+                            <button id="btnExportCSV" class="inline-flex items-center justify-center px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-md transition-all gap-2">
+                                <i class="fa-solid fa-file-csv"></i> Export เป็นไฟล์ CSV
+                            </button>
                         </div>
 
-                        <div class="space-y-4">
-                            <p class="text-red-400 font-bold uppercase text-[10px] tracking-widest border-l-2 border-red-500 pl-2">รายหัก</p>
-                            <div class="flex justify-between border-b border-slate-800 pb-1"><span>ประกันสังคม (5%):</span><span id="resSSO" class="text-red-400"></span></div>
-                            <div class="flex justify-between border-b border-slate-800 pb-1"><span>กองทุนสำรองฯ (PVD):</span><span id="resPVD" class="text-red-400"></span></div>
-                            <div class="flex justify-between border-b border-slate-800 pb-1 text-red-300 italic"><span>บังคับคดี (30% จากเงินเดือน):</span><span id="resLegalSal"></span></div>
-                            <div class="flex justify-between border-b border-slate-800 pb-1 text-red-300 italic"><span>บังคับคดี (50% จากโบนัส):</span><span id="resLegalBonus"></span></div>
-                            <div class="flex justify-between border-b border-slate-800 pb-1"><span>หักใบเตือน (<span id="resWQty"></span> ใบ):</span><span id="resWarn" class="text-red-400"></span></div>
-                            <div class="flex justify-between border-b border-slate-800 pb-1"><span>หักอื่นๆ:</span><span id="resOtherD" class="text-red-400"></span></div>
-                            <div class="flex justify-between font-bold text-lg pt-4 text-red-500 border-t border-slate-700"><span>รวมรายหักทั้งหมด:</span><span id="resTotalDed"></span></div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-gray-50/70 text-gray-500 text-[11px] font-bold uppercase tracking-wider border-b border-gray-100 text-center">
+                                        <th class="py-3.5 px-4" rowspan="2">ลำดับ</th>
+                                        <th class="py-3.5 px-4" rowspan="2">ใบสั่งผลิต</th>
+                                        <th class="py-3.5 px-4" rowspan="2">เวลาตรวจ</th>
+                                        <th class="py-2 px-4 border-b border-gray-100" colspan="2">PRINT</th>
+                                        <th class="py-2 px-4 border-b border-gray-100" colspan="2">AFTER PRINT</th>
+                                        <th class="py-3.5 px-4" rowspan="2">ไฟล์ / SEQ.</th>
+                                        <th class="py-3.5 px-4" rowspan="2">ประเภทงานที่ส่ง</th>
+                                        <th class="py-3.5 px-4" rowspan="2">ผู้ตรวจงาน</th>
+                                    </tr>
+                                    <tr class="bg-gray-50/30 text-gray-400 text-[10px] font-bold uppercase border-b border-gray-100 text-center">
+                                        <th class="py-2 px-2 border-r border-gray-100 text-blue-600">MAIL</th>
+                                        <th class="py-2 px-2 border-r border-gray-100 text-blue-600">SEAL</th>
+                                        <th class="py-2 px-2 border-r border-gray-100 text-purple-600">MAIL</th>
+                                        <th class="py-2 px-2 border-r border-gray-100 text-purple-600">SEAL</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recordTableBody" class="divide-y divide-gray-100 text-xs text-center text-gray-600">
+                                    </tbody>
+                            </table>
                         </div>
-                    </div>
-
-                    <div class="pt-8 border-t border-slate-800 text-center">
-                        <p class="text-slate-500 text-[10px] uppercase font-bold tracking-[0.4em] mb-2 font-light">ยอดโอนสุทธิ (NET PAY)</p>
-                        <h2 id="resNet" class="text-6xl md:text-7xl font-black text-yellow-400 tracking-tighter shadow-lg"></h2>
-                    </div>
+                    </section>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
-        function calculate() {
-            // ดึงค่าและจัดการกรณีค่าว่างให้เป็น 0 อัตโนมัติ
-            const getVal = (id) => parseFloat(document.getElementById(id).value) || 0;
+        const DB_USERS = 'QA_Matrix_Global_Users_AD';
+        const DB_MASTER_ORDERS = 'QA_Matrix_Global_Master_AD';
+        const DB_USER_RECORDS_PREFIX = 'QA_Global_Records_AD_';
 
-            const oldSal = getVal('oldSalary');
-            const retro = getVal('retroactive');
-            const bRate = getVal('bonusRate');
-            const otH = getVal('otHours');
-            const mI = getVal('incMonth');
-            const yI = getVal('incYear');
-            const oN = document.getElementById('oName').value || "รายได้พิเศษอื่นๆ";
-            const oV = getVal('oVal');
-            const legalCheck = document.getElementById('legalActive').checked;
-            const pvdPct = getVal('pvdPercent');
-            const wQty = parseInt(document.getElementById('warnCount').value) || 0;
-            const otherD = getVal('otherDed');
+        let currentUser = null;
+        let isRegisterMode = false;
+        let activeClockTimer = null;
+        let historyViewScope = null; 
 
-            // --- คำนวณรายได้ ---
-            const newSal = oldSal + retro;
-            const bonus = oldSal * bRate;
-            const otAmt = (newSal / 240) * 1.5 * otH;
-            const totalRegular = newSal + otAmt + mI + yI + oV;
-            const totalGross = totalRegular + retro + bonus;
+        let globalBarChart = null;
+        let globalDonutChart = null;
 
-            // --- คำนวณรายหัก ---
-            let sso = newSal * 0.05;
-            if (sso > 850) sso = 850;
-            const pvdAmt = newSal * (pvdPct / 100);
+        function getStorage(key, defaultVal = '[]') { return JSON.parse(localStorage.getItem(key) || defaultVal); }
+        function setStorage(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
 
-            let legalSal = 0, legalBonus = 0;
-            if (legalCheck) {
-                legalBonus = bonus * 0.5;
-                const afterBasic = totalRegular - sso - pvdAmt;
-                if (afterBasic > 20000) {
-                    legalSal = afterBasic * 0.3;
-                    if ((afterBasic - legalSal) < 20000) legalSal = afterBasic - 20000;
-                }
-            }
-
-            const warnAmt = wQty * 2000;
-            const totalDed = sso + pvdAmt + legalSal + legalBonus + warnAmt + otherD;
-            const netPay = totalGross - totalDed;
-
-            // --- แสดงผล ---
-            document.getElementById('resCurSal').innerText = newSal.toLocaleString() + " ฿";
-            document.getElementById('resRetro').innerText = "+" + retro.toLocaleString() + " ฿";
-            document.getElementById('resBonus').innerText = bonus.toLocaleString(undefined, {minimumFractionDigits: 2}) + " ฿";
-            document.getElementById('resOT').innerText = otAmt.toLocaleString(undefined, {minimumFractionDigits: 2}) + " ฿";
-            document.getElementById('resInM').innerText = mI.toLocaleString() + " ฿";
-            document.getElementById('resInY').innerText = yI.toLocaleString() + " ฿";
-            document.getElementById('resOName').innerText = oN + ":";
-            document.getElementById('resOVal').innerText = oV.toLocaleString() + " ฿";
-            document.getElementById('resTotalInc').innerText = totalGross.toLocaleString(undefined, {minimumFractionDigits: 2}) + " ฿";
-
-            document.getElementById('resSSO').innerText = "-" + sso.toLocaleString() + " ฿";
-            document.getElementById('resPVD').innerText = "-" + pvdAmt.toLocaleString(undefined, {minimumFractionDigits: 2}) + " ฿";
-            document.getElementById('resLegalSal').innerText = "-" + legalSal.toLocaleString(undefined, {minimumFractionDigits: 2}) + " ฿";
-            document.getElementById('resLegalBonus').innerText = "-" + legalBonus.toLocaleString(undefined, {minimumFractionDigits: 2}) + " ฿";
-            document.getElementById('resWQty').innerText = wQty;
-            document.getElementById('resWarn').innerText = "-" + warnAmt.toLocaleString() + " ฿";
-            document.getElementById('resOtherD').innerText = "-" + otherD.toLocaleString() + " ฿";
-            document.getElementById('resTotalDed').innerText = "-" + totalDed.toLocaleString(undefined, {minimumFractionDigits: 2}) + " ฿";
-            document.getElementById('resNet').innerText = netPay.toLocaleString(undefined, {minimumFractionDigits: 2}) + " ฿";
-
-            document.getElementById('result').classList.remove('hidden');
-            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        function getThaiDateTimeString(dateObj = new Date()) {
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const yearAD = dateObj.getFullYear(); 
+            const hours = String(dateObj.getHours()).padStart(2, '0');
+            const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+            return `${day}/${month}/${yearAD}  ${hours}:${minutes} น.`;
         }
 
-        function resetForm() {
-            const inputs = document.querySelectorAll('input');
-            inputs.forEach(input => {
-                if (input.type === 'checkbox') input.checked = false;
-                else input.value = '';
+        function isRecordInShiftRange(recordDateTimeStr, isNightShift = false) {
+            try {
+                const timePart = recordDateTimeStr.split("  ")[1].replace(" น.", "");
+                const hours = parseInt(timePart.split(":")[0]);
+                if (!isNightShift) {
+                    return hours >= 7 && hours < 19;
+                } else {
+                    return hours >= 19 || hours < 7;
+                }
+            } catch(e) { return false; }
+        }
+
+        function getShiftTimeWindow(targetDate = new Date()) {
+            const currentHour = targetDate.getHours();
+            let shiftName = currentHour >= 7 && currentHour < 19 ? "กะเช้า (☀)" : "กะดึก (🌙)";
+            let labelDateStr = `${String(targetDate.getDate()).padStart(2, '0')}/${String(targetDate.getMonth() + 1).padStart(2, '0')}/${targetDate.getFullYear()}`;
+            return { shiftName, labelDateStr, isNight: !(currentHour >= 7 && currentHour < 19) };
+        }
+
+        function updateGreetingMessage() {
+            const now = new Date();
+            const hour = now.getHours();
+            let greeting = "สวัสดีตอนทำงาน"; let emoji = "💻";
+            if (hour >= 5 && hour < 12) { greeting = "สวัสดีตอนเช้า"; emoji = "☕"; }
+            else if (hour >= 12 && hour < 17) { greeting = "สวัสดีตอนบ่าย"; emoji = "🥣"; }
+            else if (hour >= 17 && hour < 21) { greeting = "สวัสดีตอนเย็น"; emoji = "🌆"; }
+            else { greeting = "สวัสดีตอนค่ำ"; emoji = "🌙"; }
+
+            if(currentUser) {
+                document.getElementById('greetingText').innerText = `${greeting}, พี่${currentUser.fullName.split(' ')[0]} ${emoji}`;
+            }
+        }
+
+        function startLiveClock() {
+            const el = document.getElementById('autoDateTime');
+            const shiftBadge = document.getElementById('currentShiftBadge');
+            if(el) {
+                const now = new Date();
+                el.innerText = getThaiDateTimeString(now);
+                const currentShift = getShiftTimeWindow(now);
+                shiftBadge.innerText = `กะปัจจุบัน: ${currentShift.labelDateStr} [${currentShift.shiftName}]`;
+                updateGreetingMessage();
+
+                if(activeClockTimer) clearInterval(activeClockTimer);
+                activeClockTimer = setInterval(() => { 
+                    const t = new Date();
+                    el.innerText = getThaiDateTimeString(t); 
+                    if (!historyViewScope) {
+                        const s = getShiftTimeWindow(t);
+                        shiftBadge.innerText = `กะปัจจุบัน: ${s.labelDateStr} [${s.shiftName}]`;
+                        refreshUserDashboardAndTable();
+                        calculateGlobalDashboardAndCharts();
+                    }
+                }, 10000);
+            }
+        }
+
+        const menuTabDash = document.getElementById('menuTabDash');
+        const menuTabForm = document.getElementById('menuTabForm');
+        const pageCentralDashboard = document.getElementById('pageCentralDashboard');
+        const pageDataEntryForm = document.getElementById('pageDataEntryForm');
+        const pageTitleHeader = document.getElementById('pageTitleHeader');
+
+        menuTabDash.addEventListener('click', () => {
+            menuTabDash.classList.add('active', 'font-semibold'); menuTabDash.classList.remove('text-gray-500', 'font-medium');
+            menuTabForm.classList.remove('active', 'font-semibold'); menuTabForm.classList.add('text-gray-500', 'font-medium');
+            pageCentralDashboard.classList.remove('hidden'); pageDataEntryForm.classList.add('hidden');
+            pageTitleHeader.innerText = "แดชบอร์ดรวมข้อมูลแผนก";
+            calculateGlobalDashboardAndCharts();
+        });
+
+        menuTabForm.addEventListener('click', () => {
+            menuTabForm.classList.add('active', 'font-semibold'); menuTabForm.classList.remove('text-gray-500', 'font-medium');
+            menuTabDash.classList.remove('active', 'font-semibold'); menuTabDash.classList.add('text-gray-500', 'font-medium');
+            pageDataEntryForm.classList.remove('hidden'); pageCentralDashboard.classList.add('hidden');
+            pageTitleHeader.innerText = "หน้าจอคีย์ลงบันทึกข้อมูลและรายงานประวัติบุคคล";
+            refreshUserDashboardAndTable();
+        });
+
+        function triggerSilentDataBackup() {
+            if(!currentUser) return;
+            const userKey = DB_USER_RECORDS_PREFIX + currentUser.empId;
+            const myRecords = getStorage(userKey);
+            const masterOrders = getStorage(DB_MASTER_ORDERS, '{}');
+
+            const backupPayload = {
+                backupTime: getThaiDateTimeString(new Date()),
+                inspectorId: currentUser.empId,
+                inspectorName: currentUser.fullName,
+                records: myRecords,
+                masterOrders: masterOrders
+            };
+
+            const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'text/plain;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.setAttribute("href", URL.createObjectURL(blob));
+            const sInfo = getShiftTimeWindow(new Date());
+            const cleanDate = sInfo.labelDateStr.replace(/\//g, '-');
+            link.setAttribute("download", `สรุปกะงาน_QA_${currentUser.fullName}_วันที่_${cleanDate}.txt`);
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        }
+
+        const empCardInput = document.getElementById('empCardInput');
+        const authTitle = document.getElementById('authTitle');
+        const registerFields = document.getElementById('registerFields');
+        const btnPrimaryAuth = document.getElementById('btnPrimaryAuth');
+        const btnToggleAuth = document.getElementById('btnToggleAuth');
+
+        btnToggleAuth.addEventListener('click', () => {
+            isRegisterMode = !isRegisterMode;
+            if (isRegisterMode) {
+                authTitle.innerText = "ลงทะเบียนพนักงานใหม่"; registerFields.classList.remove('hidden'); btnPrimaryAuth.innerText = "ยืนยันการลงทะเบียน"; btnToggleAuth.innerText = "มีรหัสอยู่แล้ว? กลับไปหน้าเข้าสู่ระบบ";
+            } else {
+                authTitle.innerText = "เข้าสู่ระบบ QA"; registerFields.classList.add('hidden'); btnPrimaryAuth.innerText = "เข้าสู่ระบบ"; btnToggleAuth.innerText = "ยังไม่มีรหัส? ลงทะเบียนเพิ่มข้อมูล";
+            }
+            empCardInput.value = ''; empCardInput.focus();
+        });
+
+        empCardInput.addEventListener('keypress', (e) => { 
+            if (e.key === 'Enter') { e.preventDefault(); processAuth(); }
+        });
+        btnPrimaryAuth.addEventListener('click', processAuth);
+
+        function processAuth() {
+            const cardValue = empCardInput.value.trim().toUpperCase();
+            if (!cardValue) return;
+
+            let users = getStorage(DB_USERS);
+
+            if (isRegisterMode) {
+                const fullName = document.getElementById('regFullName').value.trim();
+                if (!fullName) {
+                    document.getElementById('regEmpId').value = cardValue;
+                    alert("แสกนรหัสผ่านสำเร็จ! กรุณากรอก ชื่อ-สกุล เพิ่มเติมแล้วกดปุ่มยืนยันอีกครั้ง"); return;
+                }
+                if (users.some(u => u.empId === cardValue)) return alert("รหัสพนักงานนี้เคยลงทะเบียนไว้ในระบบแล้ว!");
+
+                users.push({ empId: cardValue, fullName: fullName });
+                setStorage(DB_USERS, users);
+                alert(`ลงทะเบียน คุณ ${fullName} เรียบร้อยแล้ว! เปลี่ยนเข้าสู่โหมดล็อกอิน`);
+                btnToggleAuth.click();
+            } else {
+                const foundUser = users.find(u => u.empId === cardValue);
+                if (!foundUser) return alert("ไม่พบข้อมูลพนักงานในระบบกรุณาลงทะเบียนก่อนใช้งาน!");
+
+                currentUser = foundUser;
+                enterApplication();
+            }
+        }
+
+        document.getElementById('btnDeleteEmp').addEventListener('click', () => {
+            const devPass = prompt("กรุณากรอกรหัสผ่าน Developer เพื่อยืนยันสิทธิ์:");
+            if (devPass === "QA_DEV_2026") {
+                const empIdToDelete = prompt("กรอก [รหัสพนักงาน] ที่ต้องการลบ:");
+                let users = getStorage(DB_USERS); const initLength = users.length;
+                users = users.filter(u => u.empId !== empIdToDelete?.toUpperCase().trim());
+                if(users.length < initLength) { setStorage(DB_USERS, users); alert("ลบข้อมูลพนักงานเรียบร้อยแล้ว"); }
+                else { alert("ไม่พบรหัสพนักงานในระบบ"); }
+            } else if (devPass !== null) { alert("รหัสผ่าน Developer ไม่ถูกต้อง!"); }
+        });
+
+        function enterApplication() {
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('mainApplication').classList.remove('hidden');
+            document.getElementById('topbarUserName').innerText = currentUser.fullName;
+            
+            const tDate = new Date();
+            document.getElementById('historyDateInput').value = `${tDate.getFullYear()}-${String(tDate.getMonth() + 1).padStart(2, '0')}-${String(tDate.getDate()).padStart(2, '0')}`;
+            historyViewScope = null;
+            document.getElementById('btnResetCurrentShift').classList.add('hidden');
+
+            document.getElementById('qaForm').reset();
+            document.getElementById('fileNumberSelect').value = 'File 1';
+            
+            startLiveClock();
+            menuTabForm.click(); // ปรับแต่งให้สลับมาแท็บบันทึกข้อมูลและเรียกตารางทันที
+        }
+
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            triggerSilentDataBackup();
+            currentUser = null;
+            document.getElementById('mainApplication').classList.add('hidden');
+            document.getElementById('authSection').classList.remove('hidden');
+            empCardInput.focus();
+        });
+
+        const productionOrderInput = document.getElementById('productionOrder');
+        productionOrderInput.addEventListener('blur', () => {
+            const orderNo = productionOrderInput.value.trim().toUpperCase();
+            if(!orderNo) return;
+            let masterOrders = getStorage(DB_MASTER_ORDERS, '{}');
+            const statusMsg = document.getElementById('orderStatusMsg');
+
+            if(masterOrders[orderNo]) {
+                statusMsg.className = "text-[10px] mt-1 text-blue-600 font-bold animate-pulse";
+                statusMsg.innerText = "พบประวัติใบสั่งผลิตซ้ำ! บันทึกเพิ่มได้เฉพาะช่องทางส่งงานที่ยังไม่ถูกตรวจ";
+            } else {
+                statusMsg.className = "text-[10px] mt-1 text-green-600 font-medium";
+                statusMsg.innerText = "ใบสั่งผลิตใหม่: สามารถลงบันทึกข้อมูลตรวจได้ทุกหมวด";
+            }
+        });
+
+        document.getElementById('qaForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            // ตรวจสอบพนักงานสำรองกรณีฉุกเฉิน
+            let checkUser = currentUser ? currentUser : { empId: "TEMP", fullName: "สุชาติ นุ่มฝ่าย" };
+
+            const orderNo = productionOrderInput.value.trim().toUpperCase();
+            const phase = document.getElementById('phaseSelect').value;
+            const jobType = document.getElementById('jobTypeSelect').value;
+            const deliveryType = document.getElementById('deliveryTypeSelect').value;
+            const fileChoice = document.getElementById('fileNumberSelect').value;
+            const timeStamp = getThaiDateTimeString(new Date());
+
+            let masterOrders = getStorage(DB_MASTER_ORDERS, '{}');
+
+            if (masterOrders[orderNo] && masterOrders[orderNo][phase] && masterOrders[orderNo][phase][jobType] && masterOrders[orderNo][phase][jobType][deliveryType]) {
+                alert(`❌ ไม่สามารถบันทึกได้! งานช่องทางนี้ถูกตรวจไปเรียบร้อยแล้วโดย (${masterOrders[orderNo][phase][jobType][deliveryType]})`); return;
+            }
+
+            const userKey = DB_USER_RECORDS_PREFIX + checkUser.empId;
+            let myRecords = getStorage(userKey);
+
+            myRecords.push({
+                id: myRecords.length + 1, orderNo, dateTime: timeStamp, phase, jobType, fileChoice, seq: "Seq.1", deliveryType, inspector: checkUser.fullName
             });
-            document.getElementById('result').classList.add('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            setStorage(userKey, myRecords);
+
+            if (!masterOrders[orderNo]) masterOrders[orderNo] = { "Print": {}, "After Print": {} };
+            if (!masterOrders[orderNo][phase]) masterOrders[orderNo][phase] = {};
+            if (!masterOrders[orderNo][phase][jobType]) masterOrders[orderNo][phase][jobType] = {};
+            masterOrders[orderNo][phase][jobType][deliveryType] = checkUser.fullName;
+            setStorage(DB_MASTER_ORDERS, masterOrders);
+
+            alert("💾 บันทึกข้อมูลเข้าตารางเรียบร้อยแล้ว!");
+            document.getElementById('phaseSelect').value = ''; document.getElementById('jobTypeSelect').value = ''; document.getElementById('deliveryTypeSelect').value = '';
+            
+            refreshUserDashboardAndTable();
+            calculateGlobalDashboardAndCharts();
+        });
+
+        document.getElementById('btnSearchHistory').addEventListener('click', () => {
+            const dateVal = document.getElementById('historyDateInput').value;
+            const shiftVal = document.getElementById('historyShiftInput').value;
+            if(!dateVal) return alert("กรุณาเลือกวันที่ก่อน!");
+            
+            historyViewScope = { isNight: shiftVal === 'NIGHT', dateStr: dateVal, shiftLabel: shiftVal === 'DAY' ? "กะเช้า" : "กะดึก" };
+            document.getElementById('btnResetCurrentShift').classList.remove('hidden');
+            refreshUserDashboardAndTable();
+        });
+
+        document.getElementById('btnResetCurrentShift').addEventListener('click', () => {
+            historyViewScope = null; document.getElementById('btnResetCurrentShift').classList.add('hidden'); refreshUserDashboardAndTable();
+        });
+
+        document.getElementById('importBackupFile').addEventListener('change', function(e) {
+            const file = e.target.files[0]; if (!file) return;
+            let checkId = currentUser ? currentUser.empId : "TEMP";
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const parsedData = JSON.parse(evt.target.result);
+                    if (!parsedData.inspectorId || !parsedData.records || !parsedData.masterOrders) throw new Error();
+                    if (parsedData.inspectorId !== checkId) return alert(`❌ ไฟล์นี้เป็นของพนักงานท่านอื่น ไม่ใช่ของคุณ`);
+
+                    const userKey = DB_USER_RECORDS_PREFIX + checkId;
+                    setStorage(userKey, parsedData.records);
+                    let currentMaster = getStorage(DB_MASTER_ORDERS, '{}');
+                    setStorage(DB_MASTER_ORDERS, Object.assign({}, currentMaster, parsedData.masterOrders));
+
+                    alert(`⚙️ กู้คืนข้อมูลจำนวน [${parsedData.records.length} รายการ] สำเร็จ!`);
+                    refreshUserDashboardAndTable();
+                } catch(err) { alert("❌ ไฟล์สำรองข้อมูลไม่ถูกต้องหรือเสียหาย"); }
+            }; reader.readAsText(file); this.value = '';
+        });
+
+        // แดชบอร์ดรวมแผนก (หน้า 1)
+        function calculateGlobalDashboardAndCharts() {
+            let allRegisteredUsers = getStorage(DB_USERS);
+            let scopeInfo = getShiftTimeWindow(new Date());
+
+            let globalTotalCount = 0, globalPrintCount = 0, globalAfterCount = 0;
+            let printMail = 0, printSeal = 0, afterMail = 0, afterSeal = 0;
+
+            let deliveryCounts = {
+                "MailBy_Mail": 0, "MailBy_Hand": 0, "SealBy_Mail": 0, "SealBy_Hand": 0, "BigMailBy_Mail": 0, "Register": 0, "EMS": 0
+            };
+
+            // ดึงข้อมูลกรณีไม่มีพนักงานลงทะเบียน
+            if(allRegisteredUsers.length === 0) { allRegisteredUsers = [{ empId: "TEMP" }]; }
+
+            allRegisteredUsers.forEach(user => {
+                const userKey = DB_USER_RECORDS_PREFIX + user.empId;
+                const userRecords = getStorage(userKey);
+
+                userRecords.forEach(rec => {
+                    if (isRecordInShiftRange(rec.dateTime, scopeInfo.isNight)) {
+                        globalTotalCount++;
+                        if (rec.phase === 'Print') {
+                            globalPrintCount++;
+                            if(rec.jobType === 'Mail') printMail++;
+                            if(rec.jobType === 'Seal') printSeal++;
+                        } else if (rec.phase === 'After Print') {
+                            globalAfterCount++;
+                            if(rec.jobType === 'Mail') afterMail++;
+                            if(rec.jobType === 'Seal') afterSeal++;
+                        }
+                        if(deliveryCounts[rec.deliveryType] !== undefined) deliveryCounts[rec.deliveryType]++;
+                    }
+                });
+            });
+
+            const elTotal = document.getElementById('globalDashTotal');
+            const elPrint = document.getElementById('globalDashPrint');
+            const elAfter = document.getElementById('globalDashAfter');
+            if(elTotal) elTotal.innerText = globalTotalCount;
+            if(elPrint) elPrint.innerText = `${globalPrintCount} รายการ`;
+            if(elAfter) elAfter.innerText = `${globalAfterCount} รายการ`;
+
+            if(globalBarChart) globalBarChart.destroy();
+            const canvasBar = document.getElementById('barChartCanvas');
+            if(canvasBar) {
+                const ctxBar = canvasBar.getContext('2d');
+                globalBarChart = new Chart(ctxBar, {
+                    type: 'bar',
+                    data: {
+                        labels: ['PRINT', 'AFTER PRINT'],
+                        datasets: [
+                            { label: 'งาน MAIL', data: [printMail, afterMail], backgroundColor: '#2563eb', borderRadius: 8 },
+                            { label: 'งาน SEAL', data: [printSeal, afterSeal], backgroundColor: '#10b981', borderRadius: 8 }
+                        ]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+
+            if(globalDonutChart) globalDonutChart.destroy();
+            const canvasDonut = document.getElementById('donutChartCanvas');
+            if(canvasDonut) {
+                const ctxDonut = canvasDonut.getContext('2d');
+                globalDonutChart = new Chart(ctxDonut, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(deliveryCounts),
+                        datasets: [{
+                            data: Object.values(deliveryCounts),
+                            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#6366f1', '#14b8a6']
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 9 } } } } }
+                });
+            }
+        }
+
+        // 📝 แดชบอร์ดประจำบุคคลและตาราง (หน้า 2)
+        function refreshUserDashboardAndTable() {
+            // ดักจับข้อมูลผู้สแกนสำรอง
+            let checkUser = currentUser ? currentUser : { empId: "TEMP", fullName: "สุชาติ นุ่มฝ่าย" };
+            const userKey = DB_USER_RECORDS_PREFIX + checkUser.empId;
+            const myRecords = getStorage(userKey);
+
+            let printMail = 0, printSeal = 0, afterMail = 0, afterSeal = 0, filteredCount = 0;
+            
+            let currentShift = getShiftTimeWindow(new Date());
+            let checkNightMode = historyViewScope ? historyViewScope.isNight : currentShift.isNight;
+            let labelTitleScope = historyViewScope ? `วันที่ ${historyViewScope.dateStr} [${historyViewScope.shiftLabel}]` : currentShift.labelDateStr + " กะปัจจุบัน";
+
+            document.getElementById('tableTitle').innerText = `📋 ตารางบันทึกงานของฉัน (${labelTitleScope})`;
+            document.getElementById('dashScopeLabel').innerText = historyViewScope ? `สรุปยอดประวัติย้อนหลัง` : `สรุปงานในกะปัจจุบัน`;
+
+            const tableBody = document.getElementById('recordTableBody');
+            tableBody.innerHTML = '';
+
+            myRecords.forEach((rec) => {
+                if (isRecordInShiftRange(rec.dateTime, checkNightMode)) {
+                    filteredCount++;
+                    if(rec.phase === 'Print' && rec.jobType === 'Mail') printMail++;
+                    if(rec.phase === 'Print' && rec.jobType === 'Seal') printSeal++;
+                    if(rec.phase === 'After Print' && rec.jobType === 'Mail') afterMail++;
+                    if(rec.phase === 'After Print' && rec.jobType === 'Seal') afterSeal++;
+
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-gray-50/50 transition-colors";
+                    tr.innerHTML = `
+                        <td class="py-3 px-2 border-r border-gray-100 font-medium text-gray-400">${filteredCount}</td>
+                        <td class="py-3 px-2 border-r border-gray-100 font-bold text-gray-900">${rec.orderNo}</td>
+                        <td class="py-3 px-2 border-r border-gray-100 text-gray-500 text-[11px]">${rec.dateTime}</td>
+                        <td class="py-3 px-2 border-r border-gray-100 text-sm ${rec.phase==='Print'&&rec.jobType==='Mail'?'text-blue-600 font-bold':'text-gray-300'}">${rec.phase==='Print'&&rec.jobType==='Mail'?'✓':'-'}</td>
+                        <td class="py-3 px-2 border-r border-gray-100 text-sm ${rec.phase==='Print'&&rec.jobType==='Seal'?'text-blue-600 font-bold':'text-gray-300'}">${rec.phase==='Print'&&rec.jobType==='Seal'?'✓':'-'}</td>
+                        <td class="py-3 px-2 border-r border-gray-100 text-sm ${rec.phase==='After Print'&&rec.jobType==='Mail'?'text-purple-600 font-bold':'text-gray-300'}">${rec.phase==='After Print'&&rec.jobType==='Mail'?'✓':'-'}</td>
+                        <td class="py-3 px-2 border-r border-gray-100 text-sm ${rec.phase==='After Print'&&rec.jobType==='Seal'?'text-purple-600 font-bold':'text-gray-300'}">${rec.phase==='After Print'&&rec.jobType==='Seal'?'✓':'-'}</td>
+                        <td class="py-3 px-2 border-r border-gray-100 font-semibold text-blue-600 bg-blue-50/20 rounded-md">${rec.fileChoice || 'File 1'} = ${rec.seq}</td>
+                        <td class="py-3 px-2 border-r border-gray-100"><span class="px-2 py-0.5 bg-gray-100 text-gray-600 rounded-md font-medium text-[11px]">${rec.deliveryType}</span></td>
+                        <td class="py-3 px-2 text-gray-700 font-medium">${rec.inspector}</td>
+                    `;
+                    tableBody.appendChild(tr);
+                }
+            });
+
+            if(filteredCount === 0) tableBody.innerHTML = `<tr><td colspan="10" class="py-8 text-gray-400 italic">ไม่มีข้อมูลการบันทึกงานในช่วงกะเวลาดังกล่าว</td></tr>`;
+
+            const totalPrint = printMail + printSeal, totalAfter = afterMail + afterSeal;
+            document.getElementById('dashTotal').innerText = totalPrint + totalAfter;
+            document.getElementById('dashPrintTotal').innerText = totalPrint;
+            document.getElementById('dashPrintMail').innerText = printMail; document.getElementById('dashPrintSeal').innerText = printSeal;
+            document.getElementById('dashAfterPrintTotal').innerText = totalAfter;
+            document.getElementById('dashAfterMail').innerText = afterMail; document.getElementById('dashAfterSeal').innerText = afterSeal;
+            document.getElementById('dashMailGrand').innerText = printMail + afterMail; document.getElementById('dashSealGrand').innerText = printSeal + afterSeal;
         }
     </script>
 </body>
-
 </html>
-
